@@ -722,20 +722,29 @@ async def delete_code_handler(message: types.Message, state: FSMContext):
 async def start_add_anime(message: types.Message, state: FSMContext):
     if message.from_user.id not in ADMINS:   # 🔥 faqat shu joyda tekshir
         return
-    await message.answer("📝 Kodni kiriting:")
+    await message.answer("📝Yangi anime uchun ko'dni kiriting:",
+                        reply_markup=control_keyboard()
+        )
     await AddAnimeStates.waiting_for_code.set()
+    if message.text == "📡 Boshqarish":
+        await state.finish()
+        await send_admin_panel(message)
+        return
 
 @dp.message_handler(state=AddAnimeStates.waiting_for_code)
 async def anime_code_handler(message: types.Message, state: FSMContext):
     await state.update_data(code=message.text.strip())
-    await message.answer("📝 Anime nomini kiriting:")
+    await message.answer("📝 Endi nime nomini kiriting:")
     await AddAnimeStates.waiting_for_title.set()
-
+    if message.text == "📡 Boshqarish":
+        await state.finish()
+        await send_admin_panel(message)
+        return
 
 @dp.message_handler(state=AddAnimeStates.waiting_for_title)
 async def anime_title_handler(message: types.Message, state: FSMContext):
     await state.update_data(title=message.text.strip())
-    await message.answer("📸 Reklama postini yuboring (rasm/video/file, caption bilan bo‘lishi mumkin):")
+    await message.answer("📸 Reklama postini yuboring (Rasm matni bilan bo‘lishi mumkin):")
     await AddAnimeStates.waiting_for_poster.set()
 
 
@@ -752,7 +761,7 @@ async def anime_poster_handler(message: types.Message, state: FSMContext):
     caption = message.caption if message.caption else ""
     await state.update_data(poster_file_id=file_id, caption=caption, parts_file_ids=[])
 
-    await message.answer("📥 Endi qismlarni yuboring (video/file). Oxirida /done yuboring.")
+    await message.answer("📥 Endi qismlarni yuboring (video/file).Tugatgach /done buyrug'ini yuboring.")
     await AddAnimeStates.waiting_for_parts.set()
 
 
@@ -780,8 +789,8 @@ async def anime_done_handler(message: types.Message, state: FSMContext):
 
     await message.answer(
         f"✅ Anime saqlandi!\n\n"
-        f"📌 Kod: <b>{code}</b>\n"
-        f"📖 Nomi: <b>{title}</b>\n"
+        f"📌 <b>Kod: {code}</b>\n"
+        f"📖 <b>Nomi: {title}</b>\n"
         f"📸 Reklama post caption: {caption}\n"
         f"🎞 Qismlar soni: {len(parts_file_ids)}",
         reply_markup=admin_keyboard()
@@ -795,7 +804,7 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 async def start_post_process(message: types.Message):
     await PostStates.waiting_for_code.set()
     await message.answer(
-        "🔢 Qaysi anime KODini kanalga yubormoqchisiz?\nMasalan: `147`",
+        "🔢 Qaysi anime ko'dini kanalga yubormoqchisiz?\nMasalan: `147`",
         reply_markup=control_keyboard()
     )
 
@@ -814,7 +823,7 @@ async def send_post_by_code(message: types.Message, state: FSMContext):
     # ✅ Bazadan anime ma'lumotini olish
     kino = await get_kino_by_code(code)
     if not kino:
-        await message.answer("❌ Bunday kod topilmadi.", reply_markup=control_keyboard())
+        await message.answer("😕 Natija mavjud emas.", reply_markup=control_keyboard())
         return
 
     # 🔘 Yuklab olish tugmasini yaratish
@@ -896,7 +905,7 @@ async def back_to_admin_menu(message: types.Message):
 async def ask_broadcast_info(message: types.Message):
     await AdminStates.waiting_for_broadcast_data.set()
     await message.answer(
-        "📨 Habar yuborish uchun format:\n`@kanal xabar_id`",
+        "📨yubormoqchi bolgan postingizni id raqamini kiriting. Habar yuborish uchun format:\n`@kanal xabar_id`",
         parse_mode="Markdown",
         reply_markup=control_keyboard()
     )
